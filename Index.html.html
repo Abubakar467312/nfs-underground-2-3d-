@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NFS: Underground 2 // 3D BMW M-Series</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #181433 0%, #07060f 75%);
+            color: #f4f6ff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            overflow-x: hidden;
+        }
+
+        .app-shell {
+            width: 100%;
+            max-width: 1120px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: rgba(18, 16, 40, 0.92);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            border-radius: 12px;
+            padding: 10px 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            font-size: 15px;
+        }
+
+        .brand-badge {
+            background: linear-gradient(135deg, #00f0ff, #ff2a85);
+            color: #080712;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 900;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        select, button {
+            background: linear-gradient(180deg, #282352 0%, #161330 100%);
+            color: #ffffff;
+            border: 1px solid rgba(0, 240, 255, 0.35);
+            border-radius: 8px;
+            padding: 7px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.08s ease, filter 0.12s ease, border-color 0.12s ease;
+        }
+
+        button:hover, select:hover {
+            filter: brightness(1.15);
+            border-color: #00f0ff;
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        button.primary {
+            background: linear-gradient(135deg, #00d4ff 0%, #006eff 100%);
+            color: #06101c;
+            border-color: #88f7ff;
+            font-weight: 900;
+        }
+
+        button.accent {
+            background: linear-gradient(135deg, #ff2a85 0%, #b01256 100%);
+            border-color: #ff7ab3;
+        }
+
+        .stage-box {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #090814;
+            border: 2px solid rgba(0, 240, 255, 0.35);
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
+            cursor: grab;
+        }
+
+        .stage-box.dragging {
+            cursor: grabbing;
+        }
+
+        .stage-box canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .hud-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .hud-card {
+            position: absolute;
+            background: rgba(13, 11, 28, 0.84);
+            border: 1px solid rgba(0, 240, 255, 0.32);
+            border-radius: 10px;
+            padding: 10px 14px;
+            backdrop-filter: blur(4px);
+        }
+
+        .hud-top-left {
+            top: 14px;
+            left: 14px;
+            min-width: 225px;
+        }
+
+        .hud-pos {
+            font-size: 17px;
+            font-weight: 900;
+            color: #00f0ff;
+        }
+
+        .hud-sub {
+            font-size: 12px;
+            font-weight: 700;
+            margin-top: 4px;
+            color: #f4f6ff;
+        }
+
+        .hud-drift {
+            font-size: 12px;
+            font-weight: 800;
+            margin-top: 3px;
+            color: #ffe600;
+        }
+
+        .hud-top-right {
+            top: 14px;
+            right: 14px;
+            min-width: 158px;
+        }
+
+        .standings-title {
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            color: #9ba3c7;
+            margin-bottom: 6px;
+        }
+
+        .standings-row {
+            font-size: 12px;
+            font-weight: 800;
+            line-height: 1.5;
+        }
+
+        .hud-bottom-right {
+            bottom: 14px;
+            right: 14px;
+            min-width: 205px;
+            text-align: right;
+        }
+
+        .speed-readout {
+            font-size: 23px;
+            font-weight: 900;
+            color: #ffffff;
+        }
+
+        .nitro-track {
+            width: 100%;
+            height: 11px;
+            background: rgba(255, 255, 255, 0.14);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+
+        .nitro-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #00f0ff, #ff2a85);
+            transition: width 0.05s linear;
+        }
+
+        .countdown-banner {
+            position: absolute;
+            top: 42%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: clamp(44px, 7vw, 72px);
+            font-weight: 900;
+            color: #ffe600;
+            text-shadow: 0 4px 24px rgba(0, 0, 0, 0.85);
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(8, 7, 18, 0.88);
+            backdrop-filter: blur(5px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            text-align: center;
+            z-index: 10;
+        }
+
+        .overlay.active {
+            display: flex;
+        }
+
+        .overlay h1 {
+            font-size: clamp(22px, 3.8vw, 38px);
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            background: linear-gradient(90deg, #00f0ff, #ff2a85, #ffe600);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
+
+        .overlay p {
+            max-width: 660px;
+            font-size: 13px;
+            color: #c8cee8;
+            line-height: 1.45;
+            margin-bottom: 14px;
+        }
+
+        .garage-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(105px, 1fr));
+            gap: 8px;
+            width: 100%;
+            max-width: 720px;
+            margin-bottom: 16px;
+        }
+
+        .car-card {
+            background: rgba(24, 21, 52, 0.94);
+            border: 2px solid rgba(255, 255, 255, 0.14);
+            border-radius: 10px;
+            padding: 9px 8px;
+            cursor: pointer;
+            transition: transform 0.12s ease, border-color 0.12s ease;
+        }
+
+        .car-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .car-card.selected {
+            border-color: #00f0ff;
+            box-shadow: 0 0 16px rgba(0, 240, 255, 0.35);
+        }
+
+        .swatch {
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            margin-bottom: 7px;
+        }
+
+        .results-table {
+            width: 100%;
+            max-width: 540px;
+            border-collapse: collapse;
+            margin: 8px 0 16px;
+            font-size: 13px;
+            background: rgba(18, 16, 38, 0.92);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .results-table th, .results-table td {
+            padding: 7px 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            text-align: left;
+        }
+
+        .results-table th {
+            color: #00f0ff;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        .touch-pad {
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: 4px;
+        }
+
+        .touch-cluster {
+            display: flex;
+            gap: 8px;
+        }
+
+        .touch-btn {
+            padding: 11px 14px;
+            font-size: 13px;
+            border-radius: 10px;
+            touch-action: manipulation;
+        }
+
+        .help-strip {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 12px;
+            color: #9ba3c7;
+            padding: 0 4px;
+        }
+
+        @media (max-width: 820px) {
+            .garage-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .touch-pad {
+                display: flex;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <div class="top-bar">
+        <div class="brand">
+            <span>NFS: UNDERGROUND 2 // 3D</span>
+            <span class="brand-badge">BMW M-SERIES • 2X BOTS</span>
+        </div>
+
+        <div class="toolbar">
+            <select id="sel-track" title="Select Large 3D Circuit">
+                <option value="0">Bayview 3D Mega Loop</option>
+                <option value="1">Midnight Docks 3D Mega</option>
+            </select>
+
+            <select id="sel-mode" title="Select Race Mode">
+                <option value="circuit">Circuit Race (3 Laps)</option>
+                <option value="drift">Drift Challenge (3 Laps)</option>
+            </select>
+
+            <button id="btn-garage">🏎️ BMW GARAGE</button>
+            <button id="btn-cam-lock">🔒 CAM: BEHIND LOCK</button>
+            <button id="btn-cam-view">🕹️ CAM: INSIDE</button>
+            <button id="btn-restart" class="primary">↻ RACE [R]</button>
+            <button id="btn-audio">🔊 AUDIO: ON</button>
+        </div>
+    </div>
+
+    <div class="stage-box" id="stage-box">
+        <div class="hud-layer">
+            <div class="hud-card hud-top-left">
+                <div class="hud-pos" id="hud-pos">POS 1/6 • LAP 1/3</div>
+                <div class="hud-sub" id="hud-time">TIME: 0.00s • 2X SPEED</div>
+                <div class="hud-drift" id="hud-drift">DRIFT: 0 PTS</div>
+            </div>
+
+            <div class="hud-card hud-top-right">
+                <div class="standings-title">LIVE STANDINGS</div>
+                <div id="hud-standings"></div>
+            </div>
+
+            <div class="hud-card hud-bottom-right">
+                <div class="speed-readout" id="hud-speed">0 KM/H</div>
+                <div class="nitro-track">
+                    <div class="nitro-fill" id="hud-nitro-bar"></div>
+                </div>
+                <div class="hud-sub" id="hud-nitro-text" style="font-size:10px; color:#c8cee8;">NITROUS [N] 100%</div>
+            </div>
+
+            <div class="countdown-banner" id="hud-countdown"></div>
+        </div>
+
+        <div class="overlay active" id="start-overlay">
+            <h1>NFS: UNDERGROUND 2 // 3D</h1>
+            <p id="start-status-msg">
+                Pick your <strong>BMW M1, M2, M3, M4, or M5</strong> and race across a large 3D street circuit
+                with <strong>2X Speed</strong> against rivals <strong>Ayesha</strong>, <strong>Ali</strong>, <strong>Saim</strong>,
+                <strong>Anas</strong>, and <strong>Moiz</strong>. Drag with the mouse to orbit the 3D camera!
+            </p>
+
+            <div class="garage-grid" id="garage-grid"></div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                <button id="btn-start-race" class="primary" style="padding:10px 24px; font-size:14px;">
+                    ▶ LAUNCH 3D RACE
+                </button>
+            </div>
+        </div>
+
+        <div class="overlay" id="finish-overlay">
+            <h1 id="finish-title">RACE COMPLETE</h1>
+            <p id="finish-subtitle">Final Standings & Drift Points</p>
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>Pos</th>
+                        <th>Driver</th>
+                        <th>Time / Drift</th>
+                        <th>Best Lap</th>
+                    </tr>
+                </thead>
+                <tbody id="results-body"></tbody>
+            </table>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                <button id="btn-race-again" class="primary" style="padding:10px 20px; font-size:14px;">
+                    ↻ RACE AGAIN
+                </button>
+                <button id="btn-back-garage" class="accent" style="padding:10px 20px; font-size:14px;">
+                    🏎️ BMW GARAGE
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="touch-pad">
+        <div class="touch-cluster">
+            <button class="touch-btn" id="t-left">◀ LEFT</button>
+            <button class="touch-btn" id="t-right">RIGHT ▶</button>
+        </div>
+        <div class="touch-cluster">
+            <button class="touch-btn" id="t-gas">▲ GAS</button>
+            <button class="touch-btn" id="t-drift">DRIFT</button>
+            <button class="touch-btn accent" id="t-nitro">⚡ N2O</button>
+        </div>
+    </div>
+
+    <div class="help-strip">
+        <span><b>Drive:</b> W/A/S/D or Arrows</span>
+        <span><b>Drift:</b> Space or Shift</span>
+        <span><b>Nitrous:</b> N or Ctrl</span>
+        <span><b>3D Camera:</b> Click &amp; Drag Mouse</span>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    // =========================================================================
+    // 1. SYNTHESIZED ENGINE & CHIME AUDIO
+    // =========================================================================
+    const SynthAudio = {
+        ctx: null,
+        osc: null,
+        gain: null,
+        muted: false,
+        started: false,
+
+        ensure() {
+            if (this.muted) return;
+            try {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+                if (!this.started && this.ctx) {
+                    this.osc = this.ctx.createOscillator();
+                    this.gain = this.ctx.createGain();
+                    this.osc.type = 'sawtooth';
+                    this.osc.frequency.value = 68;
+                    this.gain.gain.value = 0.0001;
+                    this.osc.connect(this.gain);
+                    this.gain.connect(this.ctx.destination);
+                    this.osc.start();
+                    this.started = true;
+                }
+            } catch (_) {}
+        },
+
+        toggleMute() {
+            this.muted = !this.muted;
+            if (this.muted && this.gain && this.ctx) {
+                this.gain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.03);
+            } else if (!this.muted) {
+                this.ensure();
+            }
+            return this.muted;
+        },
+
+        updateTelemetry(speedRatio, isDrifting, isNitro, active) {
+            if (!this.started || !this.ctx || this.muted) return;
+            try {
+                const now = this.ctx.currentTime;
+                if (!active) {
+                    this.gain.gain.setTargetAtTime(0.0001, now, 0.05);
+                    return;
+                }
+                const freq = 62 + Math.min(1.6, speedRatio) * 115 + (isNitro ? 45 : 0) + (isDrifting ? 15 : 0);
+                const vol = isNitro ? 0.045 : (isDrifting ? 0.035 : 0.022);
+                this.osc.frequency.setTargetAtTime(freq, now, 0.04);
+                this.gain.gain.setTargetAtTime(vol, now, 0.04);
+            } catch (_) {}
+        },
+
+        playLapChime(finalLap = false) {
+            if (this.muted) return;
+            this.ensure();
+            if (!this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+                const notes = finalLap ? [523.25, 659.25, 783.99, 1046.5] : [440, 587.33, 880];
+                notes.forEach((f, idx) => {
+                    const o = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    o.type = 'triangle';
+                    const t = now + idx * 0.06;
+                    o.frequency.setValueAtTime(f, t);
+                    g.gain.setValueAtTime(0.08, t);
+                    g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+                    o.connect(g);
+                    g.connect(this.ctx.destination);
+                    o.start(t);
+                    o.stop(t + 0.19);
+                });
+            } catch (_) {}
+        }
+    };
+
+    // =========================================================================
+    // 2. BMW M-SERIES CARS, RIVAL BOTS & LARGE 3D TRACKS
+    // =========================================================================
+    const BMW_MODELS = [
+        {
+            id: 'm1',
+            name: 'BMW M1',
+            bodyHex: 0xff7b00,
+            accentHex: 0xffe600,
+            neonHex: 0xff8c00,
+            topSpeed: 535,
+            accel: 525,
+            handling: 3.45
+        },
+        {
+            id: 'm2',
+            name: 'BMW M2',
+            bodyHex: 0x00d8ff,
+            accentHex: 0xffffff,
+            neonHex: 0x00f0ff,
+            topSpeed: 545,
+            accel: 545,
+            handling: 3.55
+        },
+        {
+            id: 'm3',
+            name: 'BMW M3',
+            bodyHex: 0x3b82f6,
+            accentHex: 0xff2a85,
+            neonHex: 0x38bdf8,
+            topSpeed: 560,
+            accel: 540,
+            handling: 3.45
+        },
+        {
+            id: 'm4',
+            name: 'BMW M4',
+            bodyHex: 0x10b981,
+            accentHex: 0xffe600,
+            neonHex: 0x34d399,
+            topSpeed: 575,
+            accel: 530,
+            handling: 3.35
+        },
+        {
+            id: 'm5',
+            name: 'BMW M5',
+            bodyHex: 0xff2a85,
+            accentHex: 0x00f0ff,
+            neonHex: 0xff2a85,
+            topSpeed: 595,
+            accel: 520,
+            handling: 3.25
+        }
+    ];
+
+    const RIVAL_BOTS = [
+        { name: 'Ayesha', bodyHex: 0xff4d94, neonHex: 0xff4d94, modelIdx: 1, pace: 0.96 },
+        { name: 'Ali',    bodyHex: 0x2ec4b6, neonHex: 0x2ec4b6, modelIdx: 2, pace: 0.93 },
+        { name: 'Saim',   bodyHex: 0xffbe0b, neonHex: 0xffbe0b, modelIdx: 3, pace: 0.90 },
+        { name: 'Anas',   bodyHex: 0xa855f7, neonHex: 0xa855f7, modelIdx: 4, pace: 0.87 },
+        { name: 'Moiz',   bodyHex: 0x38bdf8, neonHex: 0x38bdf8, modelIdx: 0, pace: 0.85 }
+    ];
+
+    const TRACK_DEFS = [
+        {
+            name: 'Bayview 3D Mega Loop',
+            roadWidth: 280,
+            laps: 3,
+            curbHex: 0xff2a85,
+            accentHex: 0x00f0ff,
+            controlPoints: [
+                { x: 0,     y: 0 },
+                { x: 1950,  y: -140 },
+                { x: 3450,  y: 520 },
+                { x: 3750,  y: 1920 },
+                { x: 2580,  y: 2940 },
+                { x: 1240,  y: 2360 },
+                { x: 240,   y: 2980 },
+                { x: -1240, y: 2480 },
+                { x: -1580, y: 1020 },
+                { x: -680,  y: 90 }
+            ]
+        },
+        {
+            name: 'Midnight Docks 3D Mega',
+            roadWidth: 265,
+            laps: 3,
+            curbHex: 0xffbe0b,
+            accentHex: 0xff2a85,
+            controlPoints: [
+                { x: 0,     y: 0 },
+                { x: 2350,  y: 0 },
+                { x: 3740,  y: 820 },
+                { x: 2820,  y: 1820 },
+                { x: 3860,  y: 2880 },
+                { x: 2220,  y: 3480 },
+                { x: 300,   y: 3120 },
+                { x: -1040, y: 1940 },
+                { x: -920,  y: 680 }
+            ]
+        }
+    ];
+
+    // =========================================================================
+    // 3. SPLINE & LARGE 3D CIRCUIT BUILDER
+    // =========================================================================
+    function catmullRom(p0, p1, p2, p3, t) {
+        const t2 = t * t;
+        const t3 = t2 * t;
+        return {
+            x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+            y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3)
+        };
+    }
+
+    function buildTrack(def) {
+        const pts = def.controlPoints;
+        const m = pts.length;
+        const samplesPerSeg = 40;
+        const raw = [];
+
+        for (let i = 0; i < m; i++) {
+            const p0 = pts[(i - 1 + m) % m];
+            const p1 = pts[i];
+            const p2 = pts[(i + 1) % m];
+            const p3 = pts[(i + 2) % m];
+            for (let s = 0; s < samplesPerSeg; s++) {
+                raw.push(catmullRom(p0, p1, p2, p3, s / samplesPerSeg));
+            }
+        }
+
+        const cumLen = [0];
+        let totalLen = 0;
+        for (let i = 1; i <= raw.length; i++) {
+            const a = raw[i - 1];
+            const b = raw[i % raw.length];
+            totalLen += Math.hypot(b.x - a.x, b.y - a.y);
+            cumLen.push(totalLen);
+        }
+
+        const count = 360;
+        const spine = [];
+        let cursor = 0;
+
+        for (let k = 0; k < count; k++) {
+            const targetDist = (k / count) * totalLen;
+            while (cursor < raw.length - 1 && cumLen[cursor + 1] < targetDist) {
+                cursor++;
+            }
+            const segLen = Math.max(0.0001, cumLen[cursor + 1] - cumLen[cursor]);
+            const alpha = (targetDist - cumLen[cursor]) / segLen;
+            const a = raw[cursor];
+            const b = raw[(cursor + 1) % raw.length];
+            spine.push({
+                x: a.x + (b.x - a.x) * alpha,
+                y: a.y + (b.y - a.y) * alpha,
+                tx: 0,
+                ty: 0,
+                nx: 0,
+                ny: 0
+            });
+        }
+
+        for (let i = 0; i < count; i++) {
+            const curr = spine[i];
+            const next = spine[(i + 1) % count];
+            const dx = next.x - curr.x;
+            const dy = next.y - curr.y;
+            const len = Math.hypot(dx, dy) || 1;
+            curr.tx = dx / len;
+            curr.ty = dy / len;
+            curr.nx = -curr.ty;
+            curr.ny = curr.tx;
+        }
+
+        return { def, spine, totalLen };
+    }
+
+    // =========================================================================
+    // 4. INPUT & MOUSE CAMERA ORBIT STATE
+    // =========================================================================
+    const Input = {
+        up: false,
+        down: false,
+        left: false,
+        right: false,
+        drift: false,
+        nitro: false
+    };
+
+    const CameraRig = {
+        locked: true,
+        insideCar: true,
+        dragging: false,
+        lastX: 0,
+        lastY: 0,
+        yawOffset: 0,
+        pitchAngle: 0.42
+    };
+
+    function setCameraLocked(lockState) {
+        CameraRig.locked = Boolean(lockState);
+        if (CameraRig.locked) {
+            CameraRig.dragging = false;
+            CameraRig.yawOffset = 0;
+            CameraRig.pitchAngle = 0.42;
+            stageBox.classList.remove('dragging');
+        }
+        const btn = document.getElementById('btn-cam-lock');
+        if (btn) {
+            btn.textContent = CameraRig.locked ? '🔒 CAM: BEHIND LOCK' : '🔓 CAM: FREE';
+        }
+    }
+
+    function setInsideCarView(insideState) {
+        CameraRig.insideCar = Boolean(insideState);
+        const btn = document.getElementById('btn-cam-view');
+        if (btn) {
+            btn.textContent = CameraRig.insideCar ? '🕹️ CAM: INSIDE' : '🚗 CAM: CHASE';
+        }
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+            e.preventDefault();
+        }
+        SynthAudio.ensure();
+        if (e.code === 'KeyW' || e.code === 'ArrowUp') Input.up = true;
+        if (e.code === 'KeyS' || e.code === 'ArrowDown') Input.down = true;
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') Input.left = true;
+        if (e.code === 'KeyD' || e.code === 'ArrowRight') Input.right = true;
+        if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') Input.drift = true;
+        if (e.code === 'KeyN' || e.code === 'ControlLeft' || e.code === 'ControlRight') Input.nitro = true;
+        if (e.code === 'KeyC' && !e.repeat) setCameraLocked(!CameraRig.locked);
+        if (e.code === 'KeyR' && Game.active) Game.startRace();
+    });
+
+    window.addEventListener('keyup', (e) => {
+        if (e.code === 'KeyW' || e.code === 'ArrowUp') Input.up = false;
+        if (e.code === 'KeyS' || e.code === 'ArrowDown') Input.down = false;
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') Input.left = false;
+        if (e.code === 'KeyD' || e.code === 'ArrowRight') Input.right = false;
+        if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') Input.drift = false;
+        if (e.code === 'KeyN' || e.code === 'ControlLeft' || e.code === 'ControlRight') Input.nitro = false;
+    });
+
+    function bindHoldButton(id, prop) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const on = (ev) => { ev.preventDefault(); SynthAudio.ensure(); Input[prop] = true; };
+        const off = (ev) => { ev.preventDefault(); Input[prop] = false; };
+        el.addEventListener('pointerdown', on);
+        el.addEventListener('pointerup', off);
+        el.addEventListener('pointerleave', off);
+        el.addEventListener('pointercancel', off);
+    }
+    bindHoldButton('t-left', 'left');
+    bindHoldButton('t-right', 'right');
+    bindHoldButton('t-gas', 'up');
+    bindHoldButton('t-drift', 'drift');
+    bindHoldButton('t-nitro', 'nitro');
+
+    // =========================================================================
+    // 5. THREE.JS 3D SCENE, TRACK MESHES & CAR MESHES
+    // =========================================================================
+    const stageBox = document.getElementById('stage-box');
+    let renderer = null;
+    try {
+        if (stageBox && typeof THREE !== 'undefined' && THREE.WebGLRenderer) {
+            renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'default' });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+            renderer.setSize(stageBox.clientWidth || 960, stageBox.clientHeight || 540);
+            stageBox.insertBefore(renderer.domElement, stageBox.firstChild);
+        }
+    } catch (_) {
+        renderer = null;
+    }
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x090814);
+    scene.fog = new THREE.FogExp2(0x090814, 0.00028);
+
+    const camera = new THREE.PerspectiveCamera(
+        60,
+        (stageBox.clientWidth || 960) / (stageBox.clientHeight || 540),
+        1,
+        9000
+    );
+
+    const ambientLight = new THREE.AmbientLight(0x93a8ff, 0.85);
+    scene.add(ambientLight);
+    const hemiLight = new THREE.HemisphereLight(0x67e8f9, 0x1e1b4b, 0.65);
+    scene.add(hemiLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    dirLight.position.set(1200, 1600, 900);
+    scene.add(dirLight);
+
+    const trackGroup = new THREE.Group();
+    const carGroup = new THREE.Group();
+    const particleGroup = new THREE.Group();
+    const cockpitGroup = new THREE.Group();
+    scene.add(trackGroup);
+    scene.add(carGroup);
+    scene.add(particleGroup);
+    scene.add(cockpitGroup);
+
+    // 3D interior dashboard & steering wheel attached to camera for inside-car driving
+    const dashMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(24, 3.8, 7.5),
+        new THREE.MeshStandardMaterial({ color: 0x12131c, roughness: 0.75 })
+    );
+    dashMesh.position.set(0, -4.4, -10.5);
+    cockpitGroup.add(dashMesh);
+
+    const clusterGlow = new THREE.Mesh(
+        new THREE.BoxGeometry(6.5, 2.2, 0.5),
+        new THREE.MeshBasicMaterial({ color: 0x00f0ff })
+    );
+    clusterGlow.position.set(-2.4, -2.5, -6.9);
+    cockpitGroup.add(clusterGlow);
+
+    const steeringWheel = new THREE.Mesh(
+        new THREE.TorusGeometry(2.3, 0.32, 10, 24),
+        new THREE.MeshStandardMaterial({ color: 0x1f2230, metalness: 0.35, roughness: 0.5 })
+    );
+    steeringWheel.position.set(-2.4, -3.1, -6.5);
+    steeringWheel.rotation.x = -0.35;
+    cockpitGroup.add(steeringWheel);
+
+    function resize3D() {
+        try {
+            if (!stageBox) return;
+            const w = Math.max(320, stageBox.clientWidth || 960);
+            const h = Math.max(180, stageBox.clientHeight || 540);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            if (renderer) renderer.setSize(w, h, false);
+        } catch (_) {}
+    }
+    window.addEventListener('resize', resize3D);
+    resize3D();
+
+    function clearGroup(grp) {
+        while (grp.children.length > 0) {
+            const child = grp.children[0];
+            grp.remove(child);
+            if (child.geometry) child.geometry.dispose();
+        }
+    }
+
+    function rebuildTrack3D(track) {
+        clearGroup(trackGroup);
+        const def = track.def;
+        const spine = track.spine;
+        const n = spine.length;
+
+        const ground = new THREE.Mesh(
+            new THREE.PlaneGeometry(18000, 18000),
+            new THREE.MeshStandardMaterial({ color: 0x0c0b1b, roughness: 0.9 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -1;
+        trackGroup.add(ground);
+
+        const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e2136, roughness: 0.72 });
+        const curbMat = new THREE.MeshStandardMaterial({ color: def.curbHex, emissive: def.curbHex, emissiveIntensity: 0.25 });
+        const accentMat = new THREE.MeshStandardMaterial({ color: def.accentHex, emissive: def.accentHex, emissiveIntensity: 0.35 });
+        const bldgMat = new THREE.MeshStandardMaterial({ color: 0x15132b, roughness: 0.6 });
+
+        for (let i = 0; i < n; i++) {
+            const a = spine[i];
+            const b = spine[(i + 1) % n];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const segLen = Math.hypot(dx, dy) + 3;
+            const midX = (a.x + b.x) * 0.5;
+            const midY = (a.y + b.y) * 0.5;
+            const yaw = -Math.atan2(dy, dx);
+
+            const roadSeg = new THREE.Mesh(new THREE.BoxGeometry(segLen, 1.5, def.roadWidth), roadMat);
+            roadSeg.position.set(midX, 0, midY);
+            roadSeg.rotation.y = yaw;
+            trackGroup.add(roadSeg);
+
+            const leftCurb = new THREE.Mesh(new THREE.BoxGeometry(segLen, 4, 8), curbMat);
+            leftCurb.position.set(midX + a.nx * (def.roadWidth * 0.5 + 4), 1.5, midY + a.ny * (def.roadWidth * 0.5 + 4));
+            leftCurb.rotation.y = yaw;
+            trackGroup.add(leftCurb);
+
+            const rightCurb = new THREE.Mesh(new THREE.BoxGeometry(segLen, 4, 8), curbMat);
+            rightCurb.position.set(midX - a.nx * (def.roadWidth * 0.5 + 4), 1.5, midY - a.ny * (def.roadWidth * 0.5 + 4));
+            rightCurb.rotation.y = yaw;
+            trackGroup.add(rightCurb);
+
+            if (i % 6 === 0) {
+                const side = (i % 12 === 0) ? 1 : -1;
+                const dist = def.roadWidth * 0.5 + 95 + ((i * 23) % 120);
+                const bh = 90 + ((i * 37) % 240);
+                const bw = 75 + ((i * 19) % 70);
+                const bd = 75 + ((i * 29) % 70);
+                const bldg = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), bldgMat);
+                bldg.position.set(a.x + a.nx * side * dist, bh * 0.5, a.y + a.ny * side * dist);
+                bldg.rotation.y = yaw;
+                trackGroup.add(bldg);
+
+                const strip = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.85, 5, bd * 0.85), accentMat);
+                strip.position.set(bldg.position.x, bh + 2, bldg.position.z);
+                strip.rotation.y = yaw;
+                trackGroup.add(strip);
+            }
+        }
+
+        // Start/finish arch
+        const startPt = spine[0];
+        const archPostL = new THREE.Mesh(new THREE.BoxGeometry(10, 75, 10), accentMat);
+        archPostL.position.set(startPt.x + startPt.nx * (def.roadWidth * 0.5 + 6), 37.5, startPt.y + startPt.ny * (def.roadWidth * 0.5 + 6));
+        trackGroup.add(archPostL);
+
+        const archPostR = new THREE.Mesh(new THREE.BoxGeometry(10, 75, 10), accentMat);
+        archPostR.position.set(startPt.x - startPt.nx * (def.roadWidth * 0.5 + 6), 37.5, startPt.y - startPt.ny * (def.roadWidth * 0.5 + 6));
+        trackGroup.add(archPostR);
+
+        const archBar = new THREE.Mesh(new THREE.BoxGeometry(12, 8, def.roadWidth + 22), curbMat);
+        archBar.position.set(startPt.x, 76, startPt.y);
+        archBar.rotation.y = -Math.atan2(startPt.ty, startPt.tx);
+        trackGroup.add(archBar);
+    }
+
+    function createCarMesh3D(bodyHex, neonHex) {
+        const root = new THREE.Group();
+
+        const bodyMat = new THREE.MeshStandardMaterial({ color: bodyHex, metalness: 0.45, roughness: 0.32 });
+        const cabinMat = new THREE.MeshStandardMaterial({ color: 0x0d1224, metalness: 0.7, roughness: 0.18 });
+        const neonMat = new THREE.MeshBasicMaterial({ color: neonHex });
+        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x141418, roughness: 0.85 });
+
+        // Lower chassis
+        const lower = new THREE.Mesh(new THREE.BoxGeometry(44, 9, 22), bodyMat);
+        lower.position.y = 6.5;
+        root.add(lower);
+
+        // Upper greenhouse / cabin
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(22, 7.5, 18), cabinMat);
+        cabin.position.set(-2, 14, 0);
+        root.add(cabin);
+
+        // Rear M spoiler wing
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(6, 2.5, 24), bodyMat);
+        wing.position.set(-20, 14, 0);
+        root.add(wing);
+
+        // Neon underglow bar
+        const underglow = new THREE.Mesh(new THREE.BoxGeometry(40, 1.2, 23), neonMat);
+        underglow.position.y = 2.2;
+        root.add(underglow);
+
+        // 4 wheels
+        const wheelGeo = new THREE.CylinderGeometry(5.5, 5.5, 4, 12);
+        wheelGeo.rotateX(Math.PI / 2);
+        const offsets = [
+            [13, 5.5, 11.5],
+            [13, 5.5, -11.5],
+            [-13, 5.5, 11.5],
+            [-13, 5.5, -11.5]
+        ];
+        offsets.forEach(([wx, wy, wz]) => {
+            const wMesh = new THREE.Mesh(wheelGeo, wheelMat);
+            wMesh.position.set(wx, wy, wz);
+            root.add(wMesh);
+        });
+
+        carGroup.add(root);
+        return { root, underglow };
+    }
+
+    // 3D particle pool
+    const MAX_PARTICLES = 90;
+    const particlePool = [];
+    const pGeo = new THREE.BoxGeometry(4.5, 4.5, 4.5);
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
+        const mesh = new THREE.Mesh(pGeo, mat);
+        mesh.visible = false;
+        particleGroup.add(mesh);
+        particlePool.push({
+            mesh,
+            mat,
+            active: false,
+            vx: 0,
+            vy: 0,
+            vz: 0,
+            life: 0,
+            maxLife: 1
+        });
+    }
+
+    function spawnParticle3D(x, y, z, vx, vy, vz, life, hexColor) {
+        for (let i = 0; i < MAX_PARTICLES; i++) {
+            const pt = particlePool[i];
+            if (!pt.active) {
+                pt.active = true;
+                pt.mesh.visible = true;
+                pt.mesh.position.set(x, y, z);
+                pt.mat.color.setHex(hexColor);
+                pt.vx = vx;
+                pt.vy = vy;
+                pt.vz = vz;
+                pt.life = life;
+                pt.maxLife = life;
+                return;
+            }
+        }
+    }
+
+    // =========================================================================
+    // 6. MAIN RACE ENGINE
+    // =========================================================================
+    const Game = {
+        selectedModelIdx: 2, // BMW M3 default
+        selectedTrackIdx: 0,
+        mode: 'circuit',
+        track: null,
+        cars: [],
+        player: null,
+        active: false,
+        finished: false,
+        raceTime: 0,
+        countdown: 0,
+        camPos: new THREE.Vector3(0, 120, -180),
+        camLook: new THREE.Vector3(0, 10, 0),
+        hudTick: 0,
+
+        init() {
+            this.track = buildTrack(TRACK_DEFS[this.selectedTrackIdx]);
+            rebuildTrack3D(this.track);
+            this.setupCars();
+            this.sync3D(1 / 60);
+            this.updateHUD(true);
+        },
+
+        setupCars() {
+            clearGroup(carGroup);
+            const spine = this.track.spine;
+            const n = spine.length;
+            this.cars = [];
+
+            const totalCars = 1 + RIVAL_BOTS.length;
+            for (let idx = 0; idx < totalCars; idx++) {
+                const isPlayer = idx === 0;
+                const bot = isPlayer ? null : RIVAL_BOTS[idx - 1];
+                const spec = isPlayer ? BMW_MODELS[this.selectedModelIdx] : BMW_MODELS[bot.modelIdx];
+
+                const gridIdx = (n - 5 - idx * 3 + n) % n;
+                const node = spine[gridIdx];
+                const laneOffset = ((idx % 2 === 0) ? -1 : 1) * 44;
+                const x = node.x + node.nx * laneOffset;
+                const y = node.y + node.ny * laneOffset;
+                const heading = Math.atan2(node.ty, node.tx);
+                const bodyHex = isPlayer ? spec.bodyHex : bot.bodyHex;
+                const neonHex = isPlayer ? spec.neonHex : bot.neonHex;
+                const meshObj = createCarMesh3D(bodyHex, neonHex);
+
+                this.cars.push({
+                    id: idx,
+                    name: isPlayer ? spec.name : bot.name,
+                    isPlayer,
+                    colorHex: bodyHex,
+                    topSpeed: spec.topSpeed,
+                    accel: spec.accel,
+                    handling: spec.handling,
+                    pace: isPlayer ? 1 : bot.pace,
+                    x,
+                    y,
+                    vx: 0,
+                    vy: 0,
+                    angle: heading,
+                    speed: 0,
+                    nitro: 100,
+                    isNitroActive: false,
+                    isDrifting: false,
+                    driftScore: 0,
+                    currentDriftPoints: 0,
+                    lap: 1,
+                    maxWaypoint: 0,
+                    lapStartTime: 0,
+                    bestLapTime: null,
+                    finishTime: null,
+                    finished: false,
+                    nearestIdx: gridIdx,
+                    progressTotal: -idx * 3,
+                    meshObj
+                });
+            }
+
+            this.player = this.cars[0];
+        },
+
+        startRace() {
+            try {
+                SynthAudio.ensure();
+            } catch (_) {}
+
+            try {
+                if (!this.track) {
+                    this.track = buildTrack(TRACK_DEFS[this.selectedTrackIdx] || TRACK_DEFS[0]);
+                } else {
+                    this.track = buildTrack(TRACK_DEFS[this.selectedTrackIdx] || TRACK_DEFS[0]);
+                }
+                rebuildTrack3D(this.track);
+                this.setupCars();
+            } catch (_) {}
+
+            for (let i = 0; i < MAX_PARTICLES; i++) {
+                particlePool[i].active = false;
+                particlePool[i].mesh.visible = false;
+            }
+
+            this.raceTime = 0;
+            this.countdown = 0.6;
+            this.active = true;
+            this.finished = false;
+
+            const startOverlay = document.getElementById('start-overlay');
+            const finishOverlay = document.getElementById('finish-overlay');
+            if (startOverlay) {
+                startOverlay.classList.remove('active');
+                startOverlay.style.display = 'none';
+            }
+            if (finishOverlay) {
+                finishOverlay.classList.remove('active');
+                finishOverlay.style.display = 'none';
+            }
+
+            try {
+                resize3D();
+                this.updateHUD(true);
+                this.render(1 / 60);
+            } catch (_) {}
+        },
+
+        findNearestSpine(x, y, hintIdx) {
+            const spine = this.track.spine;
+            const n = spine.length;
+            let bestIdx = hintIdx;
+            let bestDistSq = Infinity;
+
+            for (let offset = -28; offset <= 28; offset++) {
+                const idx = (hintIdx + offset + n) % n;
+                const dx = spine[idx].x - x;
+                const dy = spine[idx].y - y;
+                const d2 = dx * dx + dy * dy;
+                if (d2 < bestDistSq) {
+                    bestDistSq = d2;
+                    bestIdx = idx;
+                }
+            }
+
+            if (bestDistSq > 320000) {
+                for (let i = 0; i < n; i++) {
+                    const dx = spine[i].x - x;
+                    const dy = spine[i].y - y;
+                    const d2 = dx * dx + dy * dy;
+                    if (d2 < bestDistSq) {
+                        bestDistSq = d2;
+                        bestIdx = i;
+                    }
+                }
+            }
+
+            return { idx: bestIdx, dist: Math.sqrt(bestDistSq) };
+        },
+
+        updateCarPhysics(car, dt) {
+            const spine = this.track.spine;
+            const n = spine.length;
+            const roadHalf = this.track.def.roadWidth * 0.5;
+            // 2x speed multiplier for both player and AI rival bots
+            const speedMult = 2;
+
+            if (this.countdown > 0) {
+                car.vx *= 0.8;
+                car.vy *= 0.8;
+                car.speed = 0;
+                return;
+            }
+
+            let throttle = 0;
+            let steer = 0;
+            let wantDrift = false;
+            let wantNitro = false;
+
+            if (car.isPlayer && !car.finished) {
+                if (Input.up) throttle += 1;
+                if (Input.down) throttle -= 0.7;
+                if (Input.left) steer -= 1;
+                if (Input.right) steer += 1;
+                wantDrift = Input.drift;
+                wantNitro = Input.nitro && car.nitro > 2;
+            } else {
+                const targetIdx = (car.nearestIdx + 14) % n;
+                const laneShift = Math.sin(this.raceTime * 0.75 + car.id * 1.6) * (roadHalf * 0.42);
+                const tx = spine[targetIdx].x + spine[targetIdx].nx * laneShift;
+                const ty = spine[targetIdx].y + spine[targetIdx].ny * laneShift;
+
+                const desiredAngle = Math.atan2(ty - car.y, tx - car.x);
+                let diff = desiredAngle - car.angle;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+
+                steer = Math.max(-1, Math.min(1, diff * 2.5));
+                throttle = Math.abs(diff) > 1.1 ? 0.65 : car.pace;
+                wantDrift = Math.abs(diff) > 0.45 && car.speed > 200;
+                wantNitro = Math.abs(diff) < 0.22 && car.nitro > 40 && ((car.id + Math.floor(this.raceTime)) % 4 === 0);
+            }
+
+            if (wantNitro && car.nitro > 0) {
+                car.isNitroActive = true;
+                car.nitro = Math.max(0, car.nitro - 34 * dt);
+            } else {
+                car.isNitroActive = false;
+                car.nitro = Math.min(100, car.nitro + (car.isDrifting ? 24 : 9) * dt);
+            }
+
+            const fwdX = Math.cos(car.angle);
+            const fwdY = Math.sin(car.angle);
+            const rightX = -fwdY;
+            const rightY = fwdX;
+
+            let fwdSpeed = car.vx * fwdX + car.vy * fwdY;
+            let latSpeed = car.vx * rightX + car.vy * rightY;
+
+            const accelForce = car.accel * speedMult * (car.isNitroActive ? 1.45 : 1.0);
+            const maxSpd = car.topSpeed * speedMult * (car.isNitroActive ? 1.28 : 1.0);
+
+            if (throttle > 0) {
+                fwdSpeed += throttle * accelForce * dt;
+            } else if (throttle < 0) {
+                fwdSpeed += throttle * car.accel * speedMult * 0.85 * dt;
+            } else {
+                fwdSpeed *= Math.pow(0.45, dt);
+            }
+
+            fwdSpeed = Math.max(-220 * speedMult, Math.min(maxSpd, fwdSpeed));
+
+            const speedFactor = Math.min(1, Math.abs(fwdSpeed) / (150 * speedMult));
+            const turnRate = car.handling * (wantDrift ? 1.32 : 1.0) * (fwdSpeed >= -10 ? 1 : -1);
+            car.angle += steer * turnRate * speedFactor * dt;
+
+            const lateralDecay = wantDrift ? Math.pow(0.18, dt) : Math.pow(0.0015, dt);
+            latSpeed *= lateralDecay;
+
+            if (wantDrift && Math.abs(fwdSpeed) > 130 * speedMult && Math.abs(steer) > 0.1) {
+                latSpeed += steer * 150 * speedMult * dt;
+                car.isDrifting = true;
+                const gain = Math.abs(fwdSpeed * steer) * dt * 0.45;
+                car.currentDriftPoints += gain;
+                car.driftScore += gain;
+            } else {
+                if (car.isDrifting && car.currentDriftPoints > 25) {
+                    car.nitro = Math.min(100, car.nitro + Math.min(20, car.currentDriftPoints * 0.04));
+                }
+                car.isDrifting = false;
+                car.currentDriftPoints = 0;
+            }
+
+            const nFwdX = Math.cos(car.angle);
+            const nFwdY = Math.sin(car.angle);
+            const nRightX = -nFwdY;
+            const nRightY = nFwdX;
+
+            car.vx = nFwdX * fwdSpeed + nRightX * latSpeed;
+            car.vy = nFwdY * fwdSpeed + nRightY * latSpeed;
+            car.x += car.vx * dt;
+            car.y += car.vy * dt;
+            car.speed = Math.hypot(car.vx, car.vy);
+
+            const near = this.findNearestSpine(car.x, car.y, car.nearestIdx);
+            car.nearestIdx = near.idx;
+            const node = spine[near.idx];
+            const maxAllowed = roadHalf - 18;
+
+            if (near.dist > maxAllowed) {
+                const toCarX = car.x - node.x;
+                const toCarY = car.y - node.y;
+                const len = Math.hypot(toCarX, toCarY) || 1;
+                const ux = toCarX / len;
+                const uy = toCarY / len;
+
+                car.x = node.x + ux * maxAllowed;
+                car.y = node.y + uy * maxAllowed;
+
+                const vn = car.vx * ux + car.vy * uy;
+                if (vn > 0) {
+                    car.vx -= 1.35 * vn * ux;
+                    car.vy -= 1.35 * vn * uy;
+                    car.vx *= 0.92;
+                    car.vy *= 0.92;
+                }
+            }
+
+            if (car.isNitroActive) {
+                spawnParticle3D(
+                    car.x - nFwdX * 24,
+                    7,
+                    car.y - nFwdY * 24,
+                    -nFwdX * 140,
+                    25 + Math.random() * 20,
+                    -nFwdY * 140,
+                    0.22,
+                    0x00f0ff
+                );
+            } else if (car.isDrifting && car.speed > 100) {
+                spawnParticle3D(
+                    car.x - nFwdX * 16,
+                    4,
+                    car.y - nFwdY * 16,
+                    (Math.random() - 0.5) * 30,
+                    15 + Math.random() * 15,
+                    (Math.random() - 0.5) * 30,
+                    0.26,
+                    0xe2e8f0
+                );
+            }
+
+            const quarter = Math.floor((near.idx / n) * 4);
+            if (quarter === car.maxWaypoint + 1) {
+                car.maxWaypoint = quarter;
+            }
+
+            if (car.maxWaypoint >= 3 && near.idx < 18 && fwdSpeed > 0) {
+                const lapDur = this.raceTime - car.lapStartTime;
+                if (car.bestLapTime === null || lapDur < car.bestLapTime) {
+                    car.bestLapTime = lapDur;
+                }
+                car.lapStartTime = this.raceTime;
+                car.maxWaypoint = 0;
+
+                if (car.lap >= this.track.def.laps) {
+                    car.finished = true;
+                    car.finishTime = this.raceTime;
+                    if (car.isPlayer) {
+                        SynthAudio.playLapChime(true);
+                        this.finishRace();
+                    }
+                } else {
+                    car.lap++;
+                    if (car.isPlayer) SynthAudio.playLapChime(false);
+                }
+            }
+
+            car.progressTotal = (car.lap - 1) * n + near.idx;
+        },
+
+        finishRace() {
+            if (this.finished) return;
+            this.finished = true;
+
+            this.cars.forEach((c) => {
+                if (!c.finished) {
+                    const rem = Math.max(1, (this.track.def.laps * this.track.spine.length) - c.progressTotal);
+                    c.finishTime = this.raceTime + rem * 0.04;
+                }
+            });
+
+            const sorted = [...this.cars].sort((a, b) => {
+                if (this.mode === 'drift') return b.driftScore - a.driftScore;
+                return (a.finishTime || 9999) - (b.finishTime || 9999);
+            });
+
+            const tbody = document.getElementById('results-body');
+            tbody.innerHTML = '';
+            sorted.forEach((c, idx) => {
+                const tr = document.createElement('tr');
+                if (c.isPlayer) {
+                    tr.style.background = 'rgba(0, 240, 255, 0.14)';
+                    tr.style.fontWeight = '800';
+                }
+                const metric = this.mode === 'drift'
+                    ? `${Math.round(c.driftScore).toLocaleString()} PTS`
+                    : `${(c.finishTime || this.raceTime).toFixed(2)}s`;
+                const best = c.bestLapTime ? `${c.bestLapTime.toFixed(2)}s` : '--';
+                tr.innerHTML = `
+                    <td>#${idx + 1}</td>
+                    <td>${c.name}</td>
+                    <td>${metric}</td>
+                    <td>${best}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('finish-title').textContent =
+                sorted[0].isPlayer ? '1ST PLACE VICTORY!' : 'RACE COMPLETE';
+            document.getElementById('finish-overlay').classList.add('active');
+        },
+
+        update(dt) {
+            if (!this.active) {
+                SynthAudio.updateTelemetry(0, false, false, false);
+                return;
+            }
+
+            if (this.countdown > 0) {
+                this.countdown = Math.max(0, this.countdown - dt);
+            } else if (!this.finished) {
+                this.raceTime += dt;
+            }
+
+            for (let i = 0; i < this.cars.length; i++) {
+                this.updateCarPhysics(this.cars[i], dt);
+            }
+
+            for (let i = 0; i < this.cars.length; i++) {
+                for (let j = i + 1; j < this.cars.length; j++) {
+                    const a = this.cars[i];
+                    const b = this.cars[j];
+                    const dx = b.x - a.x;
+                    const dy = b.y - a.y;
+                    const dist = Math.hypot(dx, dy) || 0.001;
+                    const minDist = 30;
+                    if (dist < minDist) {
+                        const overlap = (minDist - dist) * 0.5;
+                        const nx = dx / dist;
+                        const ny = dy / dist;
+                        a.x -= nx * overlap;
+                        a.y -= ny * overlap;
+                        b.x += nx * overlap;
+                        b.y += ny * overlap;
+                        a.vx -= nx * 70;
+                        a.vy -= ny * 70;
+                        b.vx += nx * 70;
+                        b.vy += ny * 70;
+                    }
+                }
+            }
+
+            for (let i = 0; i < MAX_PARTICLES; i++) {
+                const pt = particlePool[i];
+                if (pt.active) {
+                    pt.life -= dt;
+                    if (pt.life <= 0) {
+                        pt.active = false;
+                        pt.mesh.visible = false;
+                    } else {
+                        pt.mesh.position.x += pt.vx * dt;
+                        pt.mesh.position.y += pt.vy * dt;
+                        pt.mesh.position.z += pt.vz * dt;
+                        const s = Math.max(0.1, pt.life / pt.maxLife);
+                        pt.mesh.scale.set(s, s, s);
+                    }
+                }
+            }
+
+            const p = this.player;
+            const speedRatio = Math.min(1.5, p.speed / p.topSpeed);
+            SynthAudio.updateTelemetry(speedRatio, p.isDrifting, p.isNitroActive, !this.finished);
+        },
+
+        sync3D(dt) {
+            for (let i = 0; i < this.cars.length; i++) {
+                const c = this.cars[i];
+                c.meshObj.root.position.set(c.x, 0, c.y);
+                c.meshObj.root.rotation.y = -c.angle;
+            }
+
+            const p = this.player;
+            if (p) {
+                if (CameraRig.insideCar) {
+                    // Seat camera right inside the BMW cabin looking forward down the road
+                    const fwdX = Math.cos(p.angle);
+                    const fwdY = Math.sin(p.angle);
+                    const rightX = -fwdY;
+                    const rightY = fwdX;
+
+                    // Slight driver-side offset inside cabin
+                    const seatX = p.x + fwdX * 2 + rightX * 3.2;
+                    const seatY = p.y + fwdY * 2 + rightY * 3.2;
+
+                    this.camPos.set(seatX, 14.5, seatY);
+                    this.camLook.set(
+                        seatX + fwdX * 140,
+                        11.5,
+                        seatY + fwdY * 140
+                    );
+
+                    camera.position.copy(this.camPos);
+                    camera.lookAt(this.camLook);
+
+                    cockpitGroup.visible = true;
+                    cockpitGroup.position.copy(camera.position);
+                    cockpitGroup.quaternion.copy(camera.quaternion);
+                    steeringWheel.rotation.z = Math.max(-0.65, Math.min(0.65, ((Input.left ? 1 : 0) - (Input.right ? 1 : 0)) * 0.55));
+                } else {
+                    cockpitGroup.visible = false;
+                    const dist = 128;
+                    const activeYawOffset = CameraRig.locked ? 0 : CameraRig.yawOffset;
+                    const activePitch = CameraRig.locked ? 0.42 : CameraRig.pitchAngle;
+                    const yaw = -p.angle + Math.PI + activeYawOffset;
+                    const horizDist = Math.cos(activePitch) * dist;
+                    const vertDist = Math.max(22, Math.sin(activePitch) * dist);
+
+                    const targetCamX = p.x + Math.cos(yaw) * horizDist;
+                    const targetCamY = vertDist;
+                    const targetCamZ = p.y + Math.sin(yaw) * horizDist;
+
+                    const lerpRate = Math.min(1, dt * 12);
+                    this.camPos.x += (targetCamX - this.camPos.x) * lerpRate;
+                    this.camPos.y += (targetCamY - this.camPos.y) * lerpRate;
+                    this.camPos.z += (targetCamZ - this.camPos.z) * lerpRate;
+
+                    this.camLook.x = p.x + Math.cos(p.angle) * 45;
+                    this.camLook.y = 12;
+                    this.camLook.z = p.y + Math.sin(p.angle) * 45;
+
+                    camera.position.copy(this.camPos);
+                    camera.lookAt(this.camLook);
+                }
+            }
+        },
+
+        updateHUD(force = false) {
+            this.hudTick++;
+            if (!force && this.hudTick % 2 !== 0) return;
+
+            const p = this.player;
+            if (!p || !this.track) return;
+
+            const ranked = [...this.cars].sort((a, b) => b.progressTotal - a.progressTotal);
+            const pos = ranked.findIndex((c) => c.isPlayer) + 1;
+
+            document.getElementById('hud-pos').textContent =
+                `POS ${pos}/${this.cars.length} • LAP ${Math.min(this.track.def.laps, p.lap)}/${this.track.def.laps}`;
+            document.getElementById('hud-time').textContent =
+                `TIME: ${this.raceTime.toFixed(2)}s • 2X BOTS`;
+            document.getElementById('hud-drift').textContent =
+                `DRIFT: ${Math.round(p.driftScore).toLocaleString()} PTS`;
+
+            const standEl = document.getElementById('hud-standings');
+            standEl.innerHTML = ranked.map((c, idx) => {
+                const col = c.isPlayer ? '#00f0ff' : '#f4f6ff';
+                return `<div class="standings-row" style="color:${col};">${idx + 1}. ${c.name}</div>`;
+            }).join('');
+
+            const kmh = Math.round(p.speed * 0.42);
+            document.getElementById('hud-speed').textContent = `${kmh} KM/H`;
+            document.getElementById('hud-nitro-bar').style.width = `${Math.max(0, Math.min(100, p.nitro))}%`;
+            document.getElementById('hud-nitro-text').textContent = `NITROUS [N] ${Math.round(p.nitro)}%`;
+
+            const cdEl = document.getElementById('hud-countdown');
+            if (this.countdown > 0 && this.active) {
+                cdEl.textContent = this.countdown > 1.6 ? '3' : (this.countdown > 0.8 ? '2' : '1');
+            } else {
+                cdEl.textContent = '';
+            }
+        },
+
+        render(dt) {
+            this.sync3D(dt);
+            this.updateHUD(false);
+            try {
+                if (renderer) renderer.render(scene, camera);
+            } catch (_) {}
+        }
+    };
+
+    // =========================================================================
+    // 7. GARAGE CARDS, UI BINDINGS & 60 FPS LOOP
+    // =========================================================================
+    function buildGarageCards() {
+        const grid = document.getElementById('garage-grid');
+        grid.innerHTML = '';
+        BMW_MODELS.forEach((m, idx) => {
+            const card = document.createElement('div');
+            card.className = 'car-card' + (idx === Game.selectedModelIdx ? ' selected' : '');
+            const hexStr = '#' + m.bodyHex.toString(16).padStart(6, '0');
+            const neonStr = '#' + m.neonHex.toString(16).padStart(6, '0');
+            card.innerHTML = `
+                <div class="swatch" style="background:${hexStr}; box-shadow:0 0 10px ${neonStr};"></div>
+                <div style="font-size:13px; font-weight:800;">${m.name}</div>
+                <div style="font-size:11px; color:#9ba3c7; margin-top:3px;">TOP ${m.topSpeed}</div>
+            `;
+            card.addEventListener('click', () => {
+                Game.selectedModelIdx = idx;
+                buildGarageCards();
+                if (Game.active) Game.startRace();
+            });
+            grid.appendChild(card);
+        });
+    }
+
+    document.getElementById('sel-track').addEventListener('change', (e) => {
+        Game.selectedTrackIdx = parseInt(e.target.value, 10) || 0;
+        Game.track = buildTrack(TRACK_DEFS[Game.selectedTrackIdx]);
+        rebuildTrack3D(Game.track);
+        Game.setupCars();
+        Game.updateHUD(true);
+    });
+
+    document.getElementById('sel-mode').addEventListener('change', (e) => {
+        Game.mode = e.target.value === 'drift' ? 'drift' : 'circuit';
+    });
+
+    document.getElementById('btn-garage').addEventListener('click', () => {
+        buildGarageCards();
+        const startOverlay = document.getElementById('start-overlay');
+        if (startOverlay) {
+            startOverlay.style.display = '';
+            startOverlay.classList.add('active');
+        }
+    });
+
+    document.getElementById('btn-cam-lock').addEventListener('click', () => {
+        setCameraLocked(!CameraRig.locked);
+    });
+
+    document.getElementById('btn-start-race').addEventListener('click', (e) => {
+        e.preventDefault();
+        Game.startRace();
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', (e) => {
+        e.preventDefault();
+        Game.startRace();
+    });
+
+    document.getElementById('btn-race-again').addEventListener('click', (e) => {
+        e.preventDefault();
+        Game.startRace();
+    });
+
+    document.getElementById('btn-back-garage').addEventListener('click', () => {
+        const finishOverlay = document.getElementById('finish-overlay');
+        const startOverlay = document.getElementById('start-overlay');
+        if (finishOverlay) {
+            finishOverlay.classList.remove('active');
+            finishOverlay.style.display = 'none';
+        }
+        buildGarageCards();
+        if (startOverlay) {
+            startOverlay.style.display = '';
+            startOverlay.classList.add('active');
+        }
+    });
+
+    document.getElementById('btn-cam-lock').addEventListener('click', () => {
+        setCameraLocked(!CameraRig.locked);
+    });
+
+    document.getElementById('btn-start-race').addEventListener('click', () => {
+        Game.startRace();
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+        Game.startRace();
+    });
+
+    document.getElementById('btn-race-again').addEventListener('click', () => {
+        Game.startRace();
+    });
+
+    document.getElementById('btn-back-garage').addEventListener('click', () => {
+        document.getElementById('finish-overlay').classList.remove('active');
+        buildGarageCards();
+        document.getElementById('start-overlay').classList.add('active');
+    });
+
+    document.getElementById('btn-audio').addEventListener('click', (e) => {
+        const muted = SynthAudio.toggleMute();
+        e.target.textContent = muted ? '🔇 AUDIO: OFF' : '🔊 AUDIO: ON';
+    });
+
+    buildGarageCards();
+    try {
+        Game.init();
+    } catch (err) {
+        const msg = document.getElementById('start-status-msg');
+        if (msg) {
+            msg.textContent = '3D mode fallback active — press LAUNCH 3D RACE to begin!';
+        }
+    }
+
+    const FIXED_DT = 1 / 60;
+    let lastTime = 0;
+    let acc = 0;
+    let loopStarted = false;
+
+    function animate(now) {
+        try {
+            const stamp = typeof now === 'number' ? now : performance.now();
+            if (!lastTime) lastTime = stamp;
+            const frame = Math.max(0, Math.min(0.05, (stamp - lastTime) / 1000));
+            lastTime = stamp;
+            acc += frame;
+
+            let steps = 0;
+            while (acc >= FIXED_DT && steps < 6) {
+                Game.update(FIXED_DT);
+                acc -= FIXED_DT;
+                steps++;
+            }
+            if (acc >= FIXED_DT) acc = 0;
+
+            Game.render(frame || FIXED_DT);
+        } catch (_) {}
+        requestAnimationFrame(animate);
+    }
+
+    function startLoopOnce() {
+        if (loopStarted) return;
+        loopStarted = true;
+        requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('load', startLoopOnce);
+    startLoopOnce();
+})();
+</script>
+</body>
+</html>
